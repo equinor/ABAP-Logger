@@ -101,7 +101,9 @@ CLASS lcl_test DEFINITION FOR TESTING
       can_log_bapi_status_result FOR TESTING RAISING cx_static_check,
       can_log_detlevel FOR TESTING RAISING cx_static_check,
       can_log_exception_with_context FOR TESTING RAISING cx_static_check,
-      nothing_logged_for_empty_obj FOR TESTING RAISING cx_static_check.
+      nothing_logged_for_empty_obj FOR TESTING RAISING cx_static_check,
+      setting_message_existence_chck FOR TESTING RAISING cx_static_check,
+      logs_text_for_nonexisting_mssg FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -2028,6 +2030,16 @@ CLASS lcl_test IMPLEMENTATION.
     anon_log->add( where_used_list ).
     cl_abap_unit_assert=>assert_equals( act = anon_log->length( )
                                         exp = 0 ).
+  ENDMETHOD.
+
+  METHOD setting_message_existence_chck.
+" TODO log nonexisting message without existence check active
+"      verify there is no text
+  ENDMETHOD.
+
+  METHOD logs_text_for_nonexisting_mssg.
+" TODO log nonexisting message with existence check active
+"      verify it is logged as text
   ENDMETHOD.
 
 ENDCLASS.

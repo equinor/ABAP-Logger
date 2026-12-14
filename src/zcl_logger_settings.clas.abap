@@ -14,6 +14,7 @@ CLASS zcl_logger_settings DEFINITION
     DATA must_be_kept_until_expiry TYPE del_before.
     DATA max_exception_drill_down  TYPE i.
     DATA use_2nd_db_connection     TYPE flag.
+    DATA check_message_existence   TYPE abap_bool.
 ENDCLASS.
 
 
@@ -25,6 +26,7 @@ CLASS zcl_logger_settings IMPLEMENTATION.
     max_exception_drill_down  = 10.
     use_2nd_db_connection     = abap_true.
     auto_save                 = abap_true.
+    check_message_existence   = abap_false.
   ENDMETHOD.
 
   METHOD zif_logger_settings~get_autosave.
@@ -79,6 +81,15 @@ CLASS zcl_logger_settings IMPLEMENTATION.
   METHOD zif_logger_settings~set_usage_of_secondary_db_conn.
     use_2nd_db_connection = i_use_2nd_db_connection.
     r_self                = me.
+  ENDMETHOD.
+
+  METHOD zif_logger_settings~get_check_message_existence.
+    r_check_message_existence = check_message_existence.
+  ENDMETHOD.
+
+  METHOD zif_logger_settings~set_check_message_existence.
+    check_message_existence = i_check_message_existence.
+    r_self                  = me.
   ENDMETHOD.
 
 ENDCLASS.

@@ -15,6 +15,8 @@ CLASS lcl_logger_settings_should DEFINITION FOR TESTING
     METHODS set_flag_to_keep_until_expiry FOR TESTING.
     METHODS set_usage_of_2nd_db_connection FOR TESTING.
     METHODS set_max_drilldown_level FOR TESTING.
+    METHODS setter_methods_can_be_chained FOR TESTING.
+    METHODS set_message_existence_check FOR TESTING.
 ENDCLASS.
 
 CLASS lcl_logger_settings_should IMPLEMENTATION.
@@ -43,6 +45,10 @@ CLASS lcl_logger_settings_should IMPLEMENTATION.
       exp     = 10
       act     = cut->zif_logger_settings~get_max_exception_drill_down( )
       msg     = |Max exception drill down should be 10 by default| ).
+    cl_abap_unit_assert=>assert_equals(
+      exp     = abap_false
+      act     = cut->zif_logger_settings~get_check_message_existence( )
+      msg     = |Message existence check should be off by default| ).
   ENDMETHOD.
 
   METHOD set_autosave.
@@ -110,6 +116,40 @@ CLASS lcl_logger_settings_should IMPLEMENTATION.
       exp     = 0
       act     = cut->zif_logger_settings~get_max_exception_drill_down( )
       msg     = |Max exception drill down should be deactivatable.| ).
+  ENDMETHOD.
+
+  METHOD setter_methods_can_be_chained.
+    TRY.
+        cut->zif_logger_settings~set_autosave( abap_false
+            )->set_check_message_existence( abap_false
+            )->set_expiry_date( '20161030'
+            )->set_expiry_in_days( 1
+            )->set_max_exception_drill_down( 1
+            )->set_must_be_kept_until_expiry( abap_false
+            )->set_usage_of_secondary_db_conn( ' ' ).
+      CATCH cx_sy_ref_is_initial.
+        cl_abap_unit_assert=>fail( msg = |Call chaining failed for setter methods|  ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD set_message_existence_check.
+    cut->zif_logger_settings~set_check_message_existence( abap_true ).
+    cl_abap_unit_assert=>assert_equals(
+      act     = cut->zif_logger_settings~get_check_message_existence( )
+      exp     = abap_true
+      msg     = |Setter for message existence check is not working correctly.| ).
+
+    cut->zif_logger_settings~set_check_message_existence( abap_false ).
+    cl_abap_unit_assert=>assert_equals(
+      act     = cut->zif_logger_settings~get_check_message_existence( )
+      exp     = abap_false
+      msg     = |Setter for message existence check is not working correctly.| ).
+
+    cut->zif_logger_settings~set_check_message_existence( abap_true ).
+    cl_abap_unit_assert=>assert_equals(
+      act     = cut->zif_logger_settings~get_check_message_existence( )
+      exp     = abap_true
+      msg     = |Setter for message existence check is not working correctly.| ).
   ENDMETHOD.
 
 ENDCLASS.

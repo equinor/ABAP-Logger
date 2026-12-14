@@ -74,6 +74,17 @@ CLASS zcl_logger DEFINITION
   PROTECTED SECTION.
 
   PRIVATE SECTION.
+    TYPES:
+      BEGIN OF ty_message_key,
+        id     TYPE symsgid,
+        number TYPE symsgno,
+      END OF ty_message_key.
+    TYPES:
+      BEGIN OF ty_message_validity,
+        message_key TYPE ty_message_key,
+        is_valid    TYPE abap_bool,
+      END OF ty_message_validity.
+
     CONSTANTS:
       BEGIN OF c_struct_kind,
         syst               TYPE i VALUE 1,
@@ -84,6 +95,8 @@ CLASS zcl_logger DEFINITION
         bapi_meth          TYPE i VALUE 6,
         bapi_status_result TYPE i VALUE 7,
       END OF c_struct_kind.
+
+    CLASS-DATA message_validity_buffer TYPE HASHED TABLE OF ty_message_validity WITH UNIQUE KEY message_key.
 
     DATA settings TYPE REF TO zif_logger_settings.
 
@@ -155,6 +168,10 @@ CLASS zcl_logger DEFINITION
       IMPORTING exception_data    TYPE bal_s_exc
                 formatted_context TYPE bal_s_cont
                 formatted_params  TYPE bal_s_parm.
+
+    METHODS message_text_exists
+      IMPORTING message_key   TYPE ty_message_key
+      RETURNING VALUE(result) TYPE abap_bool.
 ENDCLASS.
 
 
@@ -621,6 +638,7 @@ CLASS zcl_logger IMPLEMENTATION.
     FIELD-SYMBOLS <message_line>            TYPE any.
     FIELD-SYMBOLS <context_val>             TYPE any.
     FIELD-SYMBOLS <loggable_object_message> TYPE zif_loggable_object=>ty_message.
+    FIELD-SYMBOLS <message_text>            TYPE bapi_msg.
 
     " Remember system message since it might get changed inadvertently
     IF context IS NOT INITIAL.
@@ -736,6 +754,17 @@ CLASS zcl_logger IMPLEMENTATION.
                             detlevel      = detlevel ).
     ELSE.
       free_text_msg = obj_to_log.
+    ENDIF.
+
+    IF detailed_msg IS NOT INITIAL AND settings->get_check_message_existence( ).
+      "Minimal first implementation - support for BAPI message structure
+      "Make it more generic later
+      IF struct_kind = c_struct_kind-bapi.
+        ASSIGN COMPONENT 'MESSAGE' OF STRUCTURE obj_to_log TO <message_text>.
+        IF sy-subrc = 0 AND NOT message_text_exists( CORRESPONDING #( detailed_msg ) ).
+          free_text_msg = <message_text>.
+        ENDIF.
+      ENDIF.
     ENDIF.
 
     IF free_text_msg IS NOT INITIAL.
@@ -1090,6 +1119,26 @@ CLASS zcl_logger IMPLEMENTATION.
                 type                = 'W'
                 importance          = importance
                 detlevel            = detlevel ).
+  ENDMETHOD.
+
+  METHOD message_text_exists.
+    READ TABLE message_validity_buffer REFERENCE INTO FINAL(buf)
+         WITH TABLE KEY message_key = message_key.
+    IF sy-subrc = 0.
+      result = buf->is_valid.
+    ELSE.
+      SELECT SINGLE COUNT( * ) FROM t100
+        WHERE sprsl = @sy-langu
+          AND arbgb = @message_key-id
+          AND msgnr = @message_key-number.
+      IF sy-subrc = 0.
+        result = abap_true.
+      ELSE.
+        result = abap_false.
+      ENDIF.
+      INSERT VALUE #( message_key = message_key
+                      is_valid    = result ) INTO TABLE message_validity_buffer.
+    ENDIF.
   ENDMETHOD.
 
 ENDCLASS.

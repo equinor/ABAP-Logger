@@ -89,4 +89,19 @@ INTERFACE zif_logger_settings PUBLIC.
     RETURNING
       VALUE(r_self)           TYPE REF TO zif_logger_settings.
 
+  "! Set to true if existence of messages should be checked
+  "! If the message doesn't exist and the message text is available,
+  "! as in component MESSAGE of structure BAPIRET2, log text as string.
+  "! The default is false.
+  METHODS set_check_message_existence
+    IMPORTING
+      i_check_message_existence TYPE abap_bool
+    RETURNING
+      VALUE(r_self) TYPE REF TO zif_logger_settings.
+
+
+  "! Get setting for message existence check (see also set_check_message_existence)
+  METHODS get_check_message_existence
+    RETURNING
+      VALUE(r_check_message_existence) TYPE abap_bool.
 ENDINTERFACE.
